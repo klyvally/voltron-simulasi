@@ -42,6 +42,16 @@ const state = {
   lastData: 0
 };
 
+/* Di halaman https (mis. GitHub Pages) broker ws:// (EMQX lokal) diblokir browser, jadi pakai profil cloud. */
+const HTTPS = location.protocol === "https:";
+const usablePreset = (p) => p && p.url && !(HTTPS && p.url.startsWith("ws://"));
+if (HTTPS && state.broker.url.startsWith("ws://")) {
+  state.broker = { ...state.broker, preset: "cloud", url: BROKER_PRESETS.cloud.url };
+}
+/* Versi online tidak menyimpan password broker di kode: pengguna mengisinya sendiri (⚙ Broker),
+   lalu tersimpan di browser perangkat itu saja. */
+const needsLogin = () => USE_BROKER && !state.broker.url.startsWith("ws://") && (!state.broker.username || !state.broker.password);
+
 const rooms = [1, 2, 3].map((id) => ({
   id,
   on: new Set(DEFAULT_ON[id]),
@@ -307,6 +317,11 @@ const mq = new EmqxClient({
   onStatus(st, text) {
     $("#conn").dataset.state = st;
     $("#connText").textContent = text;
+    if (st === "offline" && /not authori[sz]ed|bad user ?name|password/i.test(text)) {
+      mq.disconnect();                                   // berhenti mencoba ulang dengan password salah
+      $("#connText").textContent = "Login broker ditolak";
+      promptLogin("Username/password ditolak broker EMQX. Periksa lagi lalu simpan.");
+    }
   },
   onMessage(topic, text) {
     const s = text.trim();
@@ -326,6 +341,12 @@ const mq = new EmqxClient({
 
 function connectBroker() {
   if (!USE_BROKER) return;   // Demo Simulasi tidak pernah terhubung ke hardware
+  if (needsLogin()) {
+    $("#conn").dataset.state = "offline";
+    $("#connText").textContent = "Perlu login broker";
+    promptLogin("Masukkan username & password EMQX untuk menyambung ke hardware. Disimpan di browser ini saja.");
+    return;
+  }
   mq.connect(state.broker, [TOPICS.data, TOPICS.limit, TOPICS.log], "voltron3d");
 }
 
@@ -509,8 +530,17 @@ function renderUI() {
 }
 
 /* ---------------------------------------------------------- settings */
-function openSettings() {
-  $("#setPreset").value = state.broker.preset;
+let pendingLogin = "";
+/* Tampilkan dialog broker dengan pesan; ditunda sampai intro selesai. */
+function promptLogin(msg) {
+  if (scene.introActive) { pendingLogin = msg; return; }
+  openSettings(msg);
+}
+function openSettings(note = "") {
+  if ($("#settings").open) $("#settings").close();
+  $("#setNote").textContent = note;
+  $("#setNote").hidden = !note;
+  $("#setPreset").value = state.broker.preset in BROKER_PRESETS || state.broker.preset === "custom" ? state.broker.preset : "custom";
   $("#setUrl").value = state.broker.url;
   $("#setUser").value = state.broker.username;
   $("#setPass").value = state.broker.password;
@@ -518,12 +548,14 @@ function openSettings() {
 }
 function bindSettings() {
   const sel = $("#setPreset");
-  sel.innerHTML = Object.entries(BROKER_PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join("") +
+  sel.innerHTML = Object.entries(BROKER_PRESETS).filter(([, p]) => usablePreset(p)).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join("") +
     `<option value="custom">Kustom</option>`;
   sel.addEventListener("change", () => {
     const p = BROKER_PRESETS[sel.value];
     if (!p) return;
-    $("#setUrl").value = p.url; $("#setUser").value = p.username; $("#setPass").value = p.password;
+    $("#setUrl").value = p.url;
+    // jangan menimpa kredensial yang sudah diketik bila profil tidak punya kredensial bawaan
+    if (p.username || p.password) { $("#setUser").value = p.username; $("#setPass").value = p.password; }
   });
   $("#settingsForm").addEventListener("submit", (e) => {
     if (e.submitter && e.submitter.value === "cancel") return;
@@ -697,6 +729,7 @@ function endIntro() {
   document.body.classList.remove("intro");
   scene.setLabelsVisible(state.labels);
   scene.setRoof(state.roof, true);          // lalu atap dibuka (bila tombol Atap mati) agar isi kamar terlihat
+  if (pendingLogin) { const m = pendingLogin; pendingLogin = ""; openSettings(m); }
   // petunjuk sekali untuk layar sentuh (legend kontrol disembunyikan di layar kecil)
   if (scene.lite && !endIntro.hinted) {
     endIntro.hinted = true;

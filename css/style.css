@@ -231,6 +231,7 @@ body.intro .intro-skip { display: block; }
 dialog { background: #0f172a; color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 18px; width: min(460px, calc(100vw - 32px)); }
 dialog::backdrop { background: rgba(2, 6, 23, 0.6); }
 dialog h2 { margin: 0 0 12px; font-size: 17px; }
+.set-note { margin: -4px 0 12px; padding: 8px 10px; border-radius: 9px; font-size: 12.5px; background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.45); color: #fde68a; }
 dialog label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
 dialog input, dialog select { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border-radius: 8px;
   border: 1px solid var(--line); background: #020617; color: var(--text); }
