@@ -37,33 +37,76 @@
   <!-- ===== kartu kamar melayang ===== -->
   <aside class="room-cards" id="roomCards" aria-label="Ringkasan kamar"></aside>
 
-  <!-- ===== laci kontrol kamar terpilih ===== -->
-  <section class="card drawer" id="drawer" hidden aria-live="polite">
+  <!-- ===== kamar terpilih: tampilan dashboard penghuni + kontrol simulasi ===== -->
+  <section class="card drawer tenant" id="drawer" hidden aria-live="polite">
     <header>
-      <div><b id="dTitle">Kamar</b><small id="dSensor"></small></div>
+      <div><b><span id="dTitle">Kamar</span> <span class="tn-tag">TAMPILAN PENGHUNI</span></b><small id="dSensor"></small></div>
       <button type="button" class="x" id="dClose" title="Tutup">✕</button>
     </header>
-    <div class="d-metrics">
-      <div><small>Arus</small><b id="dAmp">–</b></div>
-      <div><small>Daya</small><b id="dWatt">–</b></div>
-      <div><small>Tegangan</small><b id="dVolt">–</b></div>
-      <div><small>Energi</small><b id="dKwh">–</b></div>
-    </div>
-    <p class="d-label">Peralatan <small class="sim-only">— klik/ketuk untuk ON/OFF</small><small class="live-only">— estimasi dari daya terukur</small></p>
-    <div class="apps" id="dApps"></div>
-    <label class="var sim-only">
-      <span>Beban variabel <small>(seperti potensiometer)</small></span>
-      <input type="range" id="dVar" min="0" max="8" step="0.05" value="0">
-      <output id="dVarOut">0.00 A</output>
-    </label>
-    <p class="live-only note">Mode Live: putar potensiometer / nyalakan alat di hardware, animasi ikut berubah.</p>
-    <div class="actions">
-      <button type="button" class="btn ok" id="dReset">Pulihkan (RESET)</button>
-      <button type="button" class="btn bad" id="dTrip">Putus (TRIP)</button>
-    </div>
-    <button type="button" class="btn live-only d-test" id="dTest" title="Kirim TEST,Sx: LED, buzzer & relay slave diuji, hasil kembali ±6 detik">🔧 Uji komisioning slave ini</button>
-  </section>
 
+    <div class="tn-hero" id="tnHero" data-status="AMAN">
+      <div class="ico" id="tnIco" aria-hidden="true">✓</div>
+      <div><b id="tnTitle">AMAN</b><p id="tnText">Pemakaian listrik aman.</p></div>
+    </div>
+
+    <div class="tn-tiles" aria-label="Pembacaan saat ini">
+      <div class="tn-tile" id="tnAmpBox"><small>Arus</small><b id="dAmp">–</b>
+        <div class="meter" title="Pemakaian terhadap batas"><i id="tnMeter"></i></div><small class="sub" id="tnPct">–</small></div>
+      <div class="tn-tile"><small>Daya</small><b id="dWatt">–</b><small class="sub" id="tnWattSub">&nbsp;</small></div>
+      <div class="tn-tile"><small>Tegangan</small><b id="dVolt">–</b><small class="sub">nominal 220 V</small></div>
+      <div class="tn-tile"><small>Batas arus kamar</small><b id="tnLimit">–</b><small class="sub" id="tnLimitSub">&nbsp;</small></div>
+    </div>
+
+    <div class="tn-box">
+      <div class="tn-chart-head">
+        <b>Arus kamar <small id="tnRange">· 5 menit terakhir</small></b>
+        <div class="seg sm" id="tnRangeSeg" role="group" aria-label="Rentang waktu">
+          <button type="button" data-r="60" aria-pressed="false">1 mnt</button>
+          <button type="button" data-r="300" aria-pressed="true">5 mnt</button>
+          <button type="button" data-r="900" aria-pressed="false">15 mnt</button>
+        </div>
+      </div>
+      <div class="tn-chart">
+        <svg id="tnSvg" role="img" aria-label="Grafik arus kamar terhadap waktu"></svg>
+        <div class="k-tip" id="tnTip" hidden></div>
+      </div>
+      <div class="tn-foot">
+        <small>Garis putih = batas · putus-putus = 85% (PERINGATAN) · merah = TRIP</small>
+        <small>Energi: <span id="dKwh">–</span></small>
+      </div>
+    </div>
+
+    <div class="tn-box tn-sim">
+      <p class="d-label">Simulasi beban <small>— klik/ketuk alat untuk ON/OFF (di hardware asli ini alat sungguhan)</small></p>
+      <div class="apps" id="dApps"></div>
+      <label class="var">
+        <span>Beban variabel <small>(seperti potensiometer)</small></span>
+        <input type="range" id="dVar" min="0" max="8" step="0.05" value="0">
+        <output id="dVarOut">0.00 A</output>
+      </label>
+      <div class="actions">
+        <button type="button" class="btn ok" id="dReset">Pulihkan (RESET)</button>
+        <button type="button" class="btn bad" id="dTrip">Putus (TRIP)</button>
+      </div>
+      <button type="button" class="btn live-only d-test" id="dTest" hidden>🔧 Uji komisioning slave ini</button>
+    </div>
+
+    <div class="tn-two">
+      <div class="tn-box tn-events">
+        <b>Riwayat kejadian</b> <small>sejak halaman dibuka</small>
+        <ol id="tnEvents"><li class="empty">Belum ada kejadian.</li></ol>
+      </div>
+      <div class="tn-box tn-info">
+        <b>Arti status</b>
+        <ul>
+          <li><b class="t-ok">AMAN</b>: pemakaian di bawah 85% batas.</li>
+          <li><b class="t-warn">PERINGATAN</b>: mendekati batas. Matikan alat berdaya besar (setrika, rice cooker).</li>
+          <li><b class="t-bad">TRIP</b>: arus melewati batas, relay memutus listrik kamar.</li>
+        </ul>
+        <p class="lock">🔒 Di dashboard penghuni asli, pemutusan &amp; pemulihan listrik hanya bisa dilakukan pemilik kos. Tombol RESET/TRIP di atas hanya untuk simulasi.</p>
+      </div>
+    </div>
+  </section>
   <!-- ===== panel MASTER: total beban + grafik log ===== -->
   <section class="card mpanel" id="masterPanel" hidden aria-labelledby="mTitle">
     <header>
